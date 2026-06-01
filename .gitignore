@@ -1,0 +1,9 @@
+data/
+img/
+qgis/
+docs/
+Rproj.user
+.Rhistory
+.RData
+init_*.R
+.Rproj.user
