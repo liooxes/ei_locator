@@ -31,3 +31,16 @@ Additionally, before using the script files make sure to provide a set of focal 
 | `R/` | subfolder with functions that are stacked together in `main.r` |
 | `test/` | tests **(not implemented, so far)** |
 | `benchmarks/` | benchmark pipelines to test methods and their behavior |
+
+## Roadmap
+- [ ] Development
+  - [X] Initial version
+  - [ ] Refactor and document files
+  - [ ] Style and lint all script files
+- [ ] Community standard
+  - [X] Code of conduct
+  - [X] Branch protection (for main) 
+  - [ ] Licence
+  - [ ] Contributing
+  - [ ] Security
+- [ ] Other
