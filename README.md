@@ -34,10 +34,23 @@ Additionally, before using the script files make sure to provide a set of focal 
 
 ## Roadmap
 
+-   [ ] Refactoring
+    -   [ ] further divide function to files and update their names
+    -   [ ] define wrappers
+        -   [ ] file writers
+        -   [ ] iterators
+    -   [ ] setup style and lint action (GitHub)
 -   [ ] Development
-    -   [x] Initial version
-    -   [ ] Refactor and document files
-    -   [ ] Style and lint all script files
+    -   [ ] adopt to polygon type (based on AV or resistance map)
+    -   [ ] reduce number of candidate nodes (based on observation, that resistance does not change much on same resistance stratum)
+    -   [ ] implement and check final scoring for points!
+-   [ ] Testing
+    -   [ ] write tests for all functions, start with datatypes and behavior
+    -   [ ] add edge cases, id and crs checking
+    -   [ ] setup test action (GitHub)
+-   [ ] Optimization
+    -   [ ] mean effective resistance (bottleneck)
+    -   [ ] candidate edges resistances (bottleneck)
 -   [ ] Community standard
     -   [x] Code of conduct
     -   [x] Branch protection (for main)
