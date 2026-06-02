@@ -112,7 +112,7 @@ start <- Sys.time()
 
 lci <- candidate_local_conn_index(candidates, distances, g)
 
-candidates$dlci <- normalize_by_configuration(candidates, lci, dgci)
+candidates$dlci <- normalize_by_configuration(candidates, lci, "dgci")
 
 
 rmer <- rasterize(candidates, r, "dlci", background = 0)
