@@ -23,7 +23,7 @@ local_connectivity_index <- function(graph) {
     res <- lapply(seq_len(clu$no), function(i) {
       comp <- igraph::induced_subgraph(graph, which(clu$membership == i))
       if (length(igraph::V(comp)) > 2) {
-        r <- pairwise_mean_effective_resistance(comp)
+        r <- .local_connectivity(comp)
       } else {
         r <- 0
       }
@@ -33,6 +33,50 @@ local_connectivity_index <- function(graph) {
   }
 
   res
+}
+
+normalize_by_configuration <- function(candidates, index, field) {
+  stopifnot(length(index) == nrow(candidates))
+  
+  if (inherits(candidates, "SpatVector")){
+    candidates <- data.frame(candidates)
+  }
+  
+  candidates$rowid <- seq_len(nrow(candidates))
+  candidates <- candidates[c("rowid", field)]
+  normal_df <- data.frame(config = unique(candidates[[field]]))
+
+  borders <- sapply(normal_df$config, function(config) {
+    min_val <- index[candidates[[field]] == config] |> min()
+    max_val <- index[candidates[[field]] == config] |> max()
+    return(c(min_val, max_val))
+  })
+  borders <- t(borders) |> as.data.frame()
+  names(borders) <- c("min", "max")
+  normal_df <- cbind(normal_df, borders)
+
+  normal_df <- merge(candidates, normal_df,
+                     by.x = field, by.y = "config",
+                     all.x = T)
+  normal_df <- normal_df[order(normal_df$rowid),]
+  
+  (normal_df$max - index) / (normal_df$max - normal_df$min)
+}
+
+candidate_local_conn_index <- function(candidates, weight_matrix, graph) {
+  lci <- lapply(seq_len(nrow(candidates)), function(i) {
+    candidate_edges <- cbind(weight_matrix[i, ],
+                             seq_len(ncol(weight_matrix)),
+                             length(V(graph)) + 1) |>
+      stats::na.omit()
+    weight <- candidate_edges[, 1]
+    edges <- c(t(candidate_edges[, 2:3]))
+    candidate_graph <- add_vertices(graph, 1)
+    candidate_graph <- add_edges(candidate_graph, edges, weight = weight)
+    mean(local_connectivity_index(candidate_graph))
+  })
+  
+  unlist(lci)
 }
 
 delta_local_connectivity_index <- function(graph, baseline) {

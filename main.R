@@ -7,6 +7,7 @@ source("R/iter_cost_distance.R")
 source("R/cost_isolines.R")
 source("R/intersect_isolines.R")
 source("R/calc_effective_resistance.R")
+source("R/graph_metrics.R")
 source("R/utils.R")
 
 # load data
@@ -15,10 +16,10 @@ names(v) <- "id"
 resistance <- terra::rast("data/resistance/total.tif")
 
 # define extent
-e <- vect("data/raw/bounds_windisch.gpkg") |> snap_ext(5, "corner")
+e <- vect("data/raw/bounds_windisch.gpkg") |> snap_ext(100, "corner")
 
 # define output raster
-target_resolution <- 2
+target_resolution <- 50
 r <- rast(e, res = target_resolution, crs = crs("epsg:2056"))
 
 # define other params
@@ -82,13 +83,13 @@ if (overwrite_all) {
     )
 }
 
-intersection_areas$dicomponents <- candidate_component_index(g, candidate_edges)
+intersection_areas$dgci <- candidate_component_index(g, candidate_edges)
 
 plot(v, ext = r)
-plot(intersection_areas, "dicomponents", add = TRUE)
+plot(intersection_areas, "dgci", add = TRUE)
 
 candidates <- rasterize(intersection_areas, r,
-  "dicomponents", max,
+  "dgci", max,
   touches = FALSE
 ) |>
   as.points(values = TRUE)
@@ -107,40 +108,18 @@ distances <- candidate_cost_distance(candidates, v, "data/cost_distance")
 tmp <- additional_edges(candidates, distances)
 
 
-
 start <- Sys.time()
 
-mer <- lapply(seq_len(nrow(candidates)), function(i) {
-  ce <- cbind(distances[i, ], seq_len(nrow(v)), 30) |> na.omit()
-  weight <- ce[, 1]
-  edges <- c(t(ce[, 2:3]))
-  cg <- add_vertices(g, 1)
-  cg <- add_edges(cg, edges, weight = weight)
-  mean(components_pairwise_mean_effective_resistance(cg))
-})
- 
-mer <- do.call(c, mer)
-candidates$mer <- mer
+lci <- candidate_local_conn_index(candidates, distances, g)
 
-helper <- data.frame(config = unique(candidates$dicomponents))
-borders <- sapply(helper$config, function(config) {
-  min_val <- mer[candidates$dicomponents == config] |> min()
-  max_val <- mer[candidates$dicomponents == config] |> max()
-  return(c(min_val, max_val))
-})
-borders <- t(borders) |> as.data.frame()
-names(borders) <- c("min", "max")
-helper <- cbind(helper, borders)
+candidates$dlci <- normalize_by_configuration(candidates, lci, dgci)
 
 
-helper <- merge(candidates, helper, by.x = "dicomponents", by.y = "config", all.x = T)
-helper$cdmer <- (helper$max - helper$mer) / (helper$max - helper$min)
+rmer <- rasterize(candidates, r, "dlci", background = 0)
 
-rmer <- rasterize(helper, r, "cdmer", background = 0)
-
-print(Sys.time() - start)
-
-writeRaster(rmer, "data/output/cd_mean_eff_res.tif", overwrite = T)
+if (overwrite_all) {
+  writeRaster(rmer, "data/output/cd_mean_eff_res.tif", overwrite = T)
+}
 
 plot(rmer)
 
