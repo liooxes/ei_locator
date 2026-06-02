@@ -26,7 +26,7 @@ Additionally, before using the script files make sure to provide a set of focal 
 ## Structure
 
 | File/Folder | Content |
-|------------------------------------|------------------------------------|
+|----|----|
 | `main.R` | actual working version of the whole processing pipeline |
 | `R/` | subfolder with functions that are stacked together in `main.r` |
 | `test/` | tests **(not implemented, so far)** |
