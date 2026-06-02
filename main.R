@@ -7,12 +7,9 @@ source("R/11_cost_distance.R")
 source("R/12_cost_polygon.R")
 source("R/13_get_aoi.R")
 source("R/snap_ext.R")
-source("R/point_pairs_as_lines.R")
-source("R/get_intersections.R")
-source("R/compute_additional_edge_metrics.R")
 source("R/calc_effective_resistance.R")
-source("R/buffer_cost_distance.R")
 source("R/graph_metrics.R")
+
 # load data
 v <- terra::vect("data/focals/waterbodies.gpkg", layer = "waterbodies_all")
 names(v) <- "id"
