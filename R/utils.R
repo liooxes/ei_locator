@@ -1,3 +1,27 @@
+library(terra)
+
+#' Connect point pairs with straight lines
+#'
+#' @param pts SpatVector of points
+#' @param m Two-column integer matrix of index pairs (id_1, id_2).
+#'   If omitted, all pairwise combinations are used.
+#' @return SpatVector of lines, one per pair
+point_pairs_as_lines <- function(pts, m = NULL) {
+  stopifnot(inherits(pts, "SpatVector"))
+  stopifnot(terra::geomtype(pts) == "points")
+  
+  if (is.null(m)) {
+    m <- combn(seq_len(nrow(pts)), m = 2) |> t()
+  }
+  
+  xy <- terra::crds(pts)
+  
+  # Reorder columns from (x1,y1,x2,y2) to (x1,x2,y1,y2)
+  # as required by terra::as.lines
+  l <- cbind(xy[m[, 1], ], xy[m[, 2], ])[, c(1, 3, 2, 4)]
+  terra::as.lines(l, crs = terra::crs(pts))
+}
+
 #' Returns an extent snapped to a target resolution
 #'
 #' This function takes a SpatVector or SpatRaster and snaps its extents to a
@@ -13,9 +37,6 @@
 #' p <- buffer_dissolve(p, width = 10)
 #' @seealso \code{\link{subtract_two_numbers}}, \code{\link[base]{sum}}
 #' @keywords math arithmetic
-
-library(terra)
-
 snap_ext <- function(x, snapping_resolution = 1,
                      snap_to = "center") {
   stopifnot(inherits(x,"SpatVector") | inherits(x, "SpatRaster"))
