@@ -172,38 +172,20 @@ results <- lapply(seq_len(nrow(v)), function(foi) {
 
 resistances <- do.call(cbind, results)
 
-mer2 <- lapply(1:nrow(candidates), function(i) {
-  ce <- cbind(resistances[i, ], 1:nrow(v), 30) |> na.omit()
-  weight <- ce[, 1]
-  edges <- c(t(ce[, 2:3]))
-  cg <- add_vertices(g, 1)
-  cg <- add_edges(cg, edges, weight = weight)
-  mean(components_pairwise_mean_effective_resistance(cg))
-})
+lci2 <- candidate_local_conn_index(candidates, resistances, g)
 
-mer2 <- do.call(c, mer2)
-candidates$mer2 <- mer2
+candidates$dlci2 <- normalize_by_configuration(candidates, lci2, "dgci")
 
-helper <- data.frame(config = unique(candidates$dci))
-borders <- sapply(helper$config, function(config) {
-  min_val <- mer2[candidates$dci == config] |> min()
-  max_val <- mer2[candidates$dci == config] |> max()
-  return(c(min_val, max_val))
-})
-borders <- t(borders) |> as.data.frame()
-names(borders) <- c("min", "max")
-helper <- cbind(helper, borders)
+rmer <- rasterize(candidates, r, "dlci2", background = 0)
 
-
-helper <- merge(candidates, helper, by.x = "dci", by.y = "config", all.x = T)
-helper$cdmer2 <- (helper$max.y - helper$mer2) / (helper$max.y - helper$min.y)
-
-rmer2 <- rasterize(helper, r, "cdmer2", background = 0)
-writeRaster(rmer2, "data/ouput/cd_mean_eff_res_stage2.tif", overwrite = T)
+if (overwrite_all) {
+  writeRaster(rmer2, "data/output/cd_mean_eff_res_stage2.tif", overwrite = T)
+}
 
 plot(rmer2)
 
 
+# ------------------------------------------------------------------------------
 comparison <- helper
 comparison$comp <- (comparison$cdmer - 0.9) * 10
 rcomp <- rasterize(comparison, r, "comp", background = 0)
