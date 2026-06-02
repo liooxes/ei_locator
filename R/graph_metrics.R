@@ -1,49 +1,45 @@
 source("R/calc_effective_resistance.R")
 
-
-
-
-pairwise_mean_effective_resistance <- function(component) {
+.local_connectivity <- function(component) {
   # add simple weights if edges are unweighted
-  if(is.null(E(component)$weight)){
+  if (is.null(E(component)$weight)) {
     E(component)$weight <- 1
   }
+
   # prepare graph and all pointpairs in graph
-  cholL <- .graph_to_laplacian(component)
+  cholesky_laplacian <- .graph_to_laplacian(component)
   pairs <- utils::combn(V(component), 2) |> t()
-  
-  result <- compute_resistance_matrix(cholL, pairs)
-  
+
+  result <- compute_resistance_matrix(cholesky_laplacian, pairs)
   mean(result)
 }
 
-components_pairwise_mean_effective_resistance <- function(graph) {
+local_connectivity_index <- function(graph) {
   clu <- igraph::components(graph)
-  
-  res <- base::lapply(base::seq_len(clu$no), function(i) {
-    comp <- igraph::induced_subgraph(graph, which(clu$membership == i))
-    if(base::length(igraph::V(comp)) > 2) {
-      r <- pairwise_mean_effective_resistance(comp)
-    } else {
-      r <- 0
-    }
-    r
-  })
-  res <- do.call(rbind, res)
-  return(res)
+
+  if (clu$no < 2) {
+    res <- .local_connectivity(graph)
+  } else {
+    res <- lapply(seq_len(clu$no), function(i) {
+      comp <- igraph::induced_subgraph(graph, which(clu$membership == i))
+      if (length(igraph::V(comp)) > 2) {
+        r <- pairwise_mean_effective_resistance(comp)
+      } else {
+        r <- 0
+      }
+      r
+    })
+    res <- do.call(rbind, res)
+  }
+
+  res
 }
 
-
-
-delta_pairwise_mean_effective_resistance <- function(graph, baseline) {
+delta_local_connectivity_index <- function(graph, baseline) {
   stopifnot(igraph::components(graph)$no == length(baseline))
-  
-  if (length(baseline) < 2){
-    res <- pairwise_mean_effective_resistance(graph)
-  } else {
-    res <- components_pairwise_mean_effective_resistance(graph)
-  }
-  
+
+  res <- local_connectivity_index(graph)
+
   (res - baseline) / baseline * 100 |> as.integer()
 }
 
@@ -60,18 +56,20 @@ delta_component_index <- function(graph, baseline, n_baseline = Inf) {
   } else {
     delta <- -1
   }
-  return(delta)
+  delta
 }
 
 candidate_component_index <- function(graph, candidate_edges) {
   baseline <- component_index(graph)
   n_baseline <- igraph::components(graph)$no
   result <- lapply(seq_len(nrow(candidate_edges)), function(i) {
-    candidate_edge <- candidate_edges[i,]
+    candidate_edge <- candidate_edges[i, ]
     candidate_graph <- igraph::add_edges(graph, candidate_edge)
-    delta_component_index(candidate_graph,
-                          baseline, 
-                          n_baseline)
+    delta_component_index(
+      candidate_graph,
+      baseline,
+      n_baseline
+    )
   })
   do.call(rbind, result)
 }
@@ -80,51 +78,53 @@ candidate_component_index <- function(graph, candidate_edges) {
 # ------------------------------------------------------------------------------
 # old(er) metrics
 # ------------------------------------------------------------------------------
-
-
 algebraic_connectivity <- function(graph) {
   # add simple weights if edges are unweighted
-  if(is.null(E(graph)$weight)){
+  if (is.null(E(graph)$weight)) {
     E(graph)$weight <- 1
   }
-  
-  #get laplacian matrix
-  L <- igraph::laplacian_matrix(graph, weight = E(graph)$weight, normalization = "unnormalized")
-  
+
+  # get laplacian matrix
+  l <- igraph::laplacian_matrix(graph,
+    weight = E(graph)$weight,
+    normalization = "unnormalized"
+  )
+
   # compute eigenvalues
-  eigenvalues <- base::eigen(as.matrix(L), symmetric = TRUE, only.values = TRUE)$values
-  
+  eigenvalues <- base::eigen(as.matrix(l),
+    symmetric = TRUE,
+    only.values = TRUE
+  )$values
+
   # sort ascending and return second smallest
   eigenvalues <- base::sort(eigenvalues)
-  
-  return(eigenvalues[2])
+
+  eigenvalues[2]
 }
 
 components_algebraic_connectivity <- function(graph) {
   clu <- igraph::components(graph)
-  
+
   res <- base::lapply(base::seq_len(clu$no), function(i) {
     comp <- igraph::induced_subgraph(g, which(clu$membership == i))
-    if(base::length(igraph::V(comp)) > 2) {
+    if (base::length(igraph::V(comp)) > 2) {
       r <- algebraic_connectivity(comp)
     } else {
       r <- 0
     }
     r
   })
-  res <- do.call(rbind, res)
-  return(res)
+  do.call(rbind, res)
 }
 
 delta_algebraic_connectivity <- function(graph, baseline) {
   stopifnot(igraph::components(graph)$no == length(baseline))
-  
-  if (length(baseline) < 2){
+
+  if (length(baseline) < 2) {
     res <- algebraic_connectivity(graph)
   } else {
     res <- components_algebraic_connectivity(graph)
   }
-  
+
   (res - baseline) / baseline * 100 |> as.integer()
 }
-
