@@ -3,9 +3,9 @@ library(terra)
 library(igraph)
 
 # load source files
-source("R/11_cost_distance.R")
-source("R/12_cost_polygon.R")
-source("R/13_get_aoi.R")
+source("R/iter_cost_distance.R")
+source("R/cost_isolines.R")
+source("R/intersect_isolines.R")
 source("R/calc_effective_resistance.R")
 source("R/utils.R")
 
