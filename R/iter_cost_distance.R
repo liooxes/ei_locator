@@ -93,7 +93,7 @@ additional_edges <- function(candidates, distances) {
     # refactor to a single output
     list(edges = c(t(ce[, 2:3])), weights = ce[, 1])
   })
-  do.call(rbind(results))
+  do.call(rbind, results)
 }
 
 # ------------------------------------------------------------------------------
